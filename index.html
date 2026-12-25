@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Punktgenau</title>
+<meta name="claude:search" content="Punktgenau ist ein Karten-Ratespiel für bis zu zehn Leute, eine Art GeoGuessr auf der stummen Landkarte. Ein Ort, Bezirk, Fluss oder Berg wird genannt, alle tippen auf den Umriss von Österreich, Deutschland oder der Schweiz, und wer näher dran ist, gewinnt. Zwölf bunte Männchen stehen auf einer leuchtenden Karte, der Himmel dahinter wandert von Runde zu Runde durch den Tag.">
+<meta name="description" content="Wo liegt das? Alle tippen auf die Karte, und wer näher dran ist, gewinnt. Für bis zu 10 Leute, jeder am eigenen Handy.">
+<meta name="theme-color" content="#7b83c3">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Punktgenau">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Punktgenau">
+<meta property="og:description" content="Wo liegt das? Alle tippen auf die Karte, und wer näher dran ist, gewinnt.">
+<meta property="og:image" content="https://klemonde1978.github.io/punktgenau/icons/teilen.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="preload" href="fonts/barlow-semi-condensed-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="styles.css">
+<link rel="modulepreload" href="src/app.js">
+<link rel="modulepreload" href="src/figures.js">
+<link rel="modulepreload" href="src/game.js">
+<link rel="modulepreload" href="src/geo.js">
+<link rel="modulepreload" href="src/map.js">
+<link rel="modulepreload" href="src/qr.js">
+<link rel="modulepreload" href="src/room.js">
+<link rel="modulepreload" href="src/shapes.js">
+<link rel="modulepreload" href="src/sky.js">
+<link rel="modulepreload" href="src/sound.js">
+<link rel="modulepreload" href="src/store.js">
+<link rel="modulepreload" href="src/text.js">
+<link rel="modulepreload" href="src/net/index.js">
+<link rel="modulepreload" href="src/net/claude.js">
+<link rel="modulepreload" href="src/net/link.js">
+<link rel="modulepreload" href="src/net/local.js">
+<link rel="modulepreload" href="src/net/mqtt.js">
+<link rel="modulepreload" href="src/net/relay.js">
+<link rel="modulepreload" href="src/net/vermittler.js">
+<link rel="modulepreload" href="src/ui/confetti.js">
+<link rel="modulepreload" href="src/ui/dom.js">
+<link rel="modulepreload" href="src/ui/finale.js">
+<link rel="modulepreload" href="src/ui/help.js">
+<link rel="modulepreload" href="src/ui/home.js">
+<link rel="modulepreload" href="src/ui/lobby.js">
+<link rel="modulepreload" href="src/ui/menu.js">
+<link rel="modulepreload" href="src/ui/parts.js">
+<link rel="modulepreload" href="src/ui/play.js">
+<link rel="modulepreload" href="src/ui/settings.js">
+<link rel="modulepreload" href="src/ui/table.js">
+<script type="module" src="src/main.js"></script>
+</head>
+<body>
+<div id="sky" aria-hidden="true"><i></i></div>
+<div id="stage" role="img" aria-label="Landkarte"></div>
+<main id="ui"></main>
+<div id="live" aria-live="polite" class="sr"></div>
+<noscript><p class="nojs">Punktgenau braucht JavaScript. Bitte im Browser einschalten.</p></noscript>
+</body>
+</html>

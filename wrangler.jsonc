@@ -1,0 +1,10 @@
+{
+  // Cloudflare: Spiel und eigener Vermittler in einem (siehe README, "Eigener Vermittler")
+  "name": "punktgenau",
+  "main": "server/worker.js",
+  "compatibility_date": "2026-12-01",
+  // Was nicht ins Netz gehört, steht in .assetsignore
+  "assets": { "directory": "./", "run_worker_first": ["/raum", "/raum/*"] },
+  "durable_objects": { "bindings": [{ "name": "RAUM", "class_name": "Raum" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Raum"] }]
+}

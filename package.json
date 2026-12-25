@@ -1,0 +1,10 @@
+{
+  "name": "punktgenau",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Karten-Ratespiel für bis zu 10 Leute: Wer näher dran ist, gewinnt.",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs"
+  }
+}

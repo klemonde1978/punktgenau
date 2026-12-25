@@ -1,0 +1,47 @@
+name: Prüfen
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  regeln:
+    name: Regeln, Spielraum, Länderdaten
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm test
+
+  # Nur auf Knopfdruck: ein kurzes Spiel mit Fernseher und zehn Handys auf der öffentlichen Seite
+  online:
+    name: Online-Spiel, ${{ matrix.dienst }}
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - dienst: beide Testdienste
+            zusatz: ''
+          - dienst: nur EMQX
+            zusatz: '?relay=wss://broker.emqx.io:8084/mqtt'
+          - dienst: nur Mosquitto
+            zusatz: '?relay=wss://test.mosquitto.org:8081/mqtt'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm install --no-save --prefix "$RUNNER_TEMP/pw" playwright-core
+      - run: node tools/live.mjs "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/${{ matrix.zusatz }}" 10
+        env:
+          PLAYWRIGHT: ${{ runner.temp }}/pw/node_modules/playwright-core
+          CHROME: /usr/bin/google-chrome

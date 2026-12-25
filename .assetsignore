@@ -1,0 +1,9 @@
+.*
+/README.md
+/package.json
+/package-lock.json
+/wrangler.jsonc
+/server
+/tests
+/tools
+node_modules

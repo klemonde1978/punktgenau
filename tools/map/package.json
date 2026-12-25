@@ -1,0 +1,14 @@
+{
+  "name": "punktgenau-karten",
+  "private": true,
+  "type": "module",
+  "description": "Baut die Länderdaten in ../../data (nur nötig, wenn sich Karten ändern sollen)",
+  "dependencies": {
+    "@mapbox/vector-tile": "^3.0.0",
+    "all-the-cities": "^3.1.0",
+    "mapshaper": "^0.8.31",
+    "pbf": "^5.2.1",
+    "proj4": "^2.23.0",
+    "swiss-maps": "^4.7.0"
+  }
+}
