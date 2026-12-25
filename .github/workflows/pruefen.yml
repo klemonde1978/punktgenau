@@ -4,6 +4,10 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      adressen:
+        description: Weitere Vermittler anklopfen (mit Leerzeichen getrennt, darf leer bleiben)
+        required: false
 
 permissions:
   contents: read
@@ -18,6 +22,21 @@ jobs:
         with:
           node-version: 22
       - run: npm test
+
+  # Nur auf Knopfdruck: Welche Testdienste antworten gerade?
+  dienste:
+    name: Testdienste
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: node tools/vermittler.mjs $ADRESSEN
+        env:
+          ADRESSEN: ${{ inputs.adressen }}
 
   # Nur auf Knopfdruck: ein kurzes Spiel mit Fernseher und zehn Handys auf der öffentlichen Seite
   online:
