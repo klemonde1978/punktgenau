@@ -7,8 +7,8 @@ Ein Karten-Ratespiel für bis zu 10 Leute. Ein Ort, Bezirk, Fluss, See oder Berg
 ## So spielt ihr
 
 1. Eine Person tippt auf **Spiel eröffnen** und schickt den Link, oder die anderen scannen den QR-Code oder tippen den vierstelligen Code ein. Ein Konto braucht niemand.
-2. Vor dem Start stellt die Spielleitung ein: Land, was gesucht wird, wie schwer, was auf der Karte zu sehen ist, Bedenkzeit, Rundenzahl und Wertung.
-3. In jeder Runde siehst du die Tipps der anderen erst, wenn du dich selbst festgelegt hast.
+2. Vor dem Start stellt die Spielleitung ein: Land, was gesucht wird, wie schwer, was auf der Karte zu sehen ist, Bedenkzeit, Pausen, Rundenzahl und Wertung.
+3. In jeder Runde siehst du die Tipps der anderen erst, wenn du dich selbst festgelegt hast. Wer das Spiel leitet und schon getippt hat, kann den anderen mit **Beeilung!** noch fünf Sekunden geben.
 4. Nach der letzten Runde kommen die besten drei aufs Stockerl.
 
 Am Fernseher oder Laptop die Seite öffnen und **Dieses Gerät ist der Fernseher** wählen. Allein geht es auch, gegen den Computer oder den eigenen Rekord, sogar ohne Internet.
@@ -21,7 +21,7 @@ Das Spiel besteht nur aus fertigen Dateien, es muss nichts gebaut werden.
 
 **GitHub Pages:** Im Repository unter *Settings, Pages* als Quelle den Branch `main` und den Ordner `/ (root)` wählen. Das Spiel liegt dann unter `https://<name>.github.io/punktgenau/`.
 
-Damit die Handys voneinander wissen, braucht es einen Vermittler, der Nachrichten weiterreicht. Auf GitHub Pages nimmt das Spiel dafür zwei öffentliche Testdienste gleichzeitig (EMQX und Eclipse Mosquitto). Die kosten nichts, sind aber nur zum Ausprobieren gedacht und versprechen keine Verfügbarkeit.
+Damit die Handys voneinander wissen, braucht es einen Vermittler, der Nachrichten weiterreicht. Auf GitHub Pages nimmt das Spiel dafür zwei öffentliche Testdienste gleichzeitig (EMQX und shiftr.io), einer davon genügt. Die kosten nichts, sind aber nur zum Ausprobieren gedacht und versprechen keine Verfügbarkeit.
 
 **Eigener Vermittler (für den Dauerbetrieb):** `server/worker.js` ist ein kleiner Cloudflare Worker, der das Spiel ausliefert und die Nachrichten weiterreicht. Der Gratis-Tarif reicht dafür weit.
 
@@ -31,7 +31,7 @@ Damit die Handys voneinander wissen, braucht es einen Vermittler, der Nachrichte
 
 Soll das Spiel auf GitHub Pages bleiben und nur den eigenen Vermittler benutzen, kommt dessen Adresse in `src/net/vermittler.js` bei `EIGENER` hinein, zum Beispiel `wss://punktgenau.<konto>.workers.dev/raum`.
 
-**Läuft alles?** Auf GitHub unter *Actions, Prüfen, Run workflow* spielt GitHub auf der veröffentlichten Seite ein kurzes Spiel mit einem Fernseher und zehn Handys durch, einmal über beide Testdienste und einmal über jeden allein.
+**Läuft alles?** Auf GitHub unter *Actions, Prüfen, Run workflow* spielt GitHub auf der veröffentlichten Seite ein kurzes Spiel mit einem Fernseher und zehn Handys durch, einmal über beide Testdienste und einmal über jeden allein. Außerdem klopft es bei den Testdiensten an. Das geht auch vom eigenen Rechner: `node tools/vermittler.mjs`.
 
 **Bild zum Link:** Damit Messenger beim Teilen ein Bild zeigen, braucht `index.html` die volle Adresse, unter der das Spiel liegt: `<meta property="og:image" content="https://<name>.github.io/punktgenau/icons/teilen.jpg">`. Zieht das Spiel um, muss die Zeile mit.
 

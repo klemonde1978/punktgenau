@@ -6,7 +6,7 @@ import { buildDeck, botGuess, cleanSettings, seeded, MAX_PLAYERS, DEFAULTS, PAUS
 
 export const VERSION = 1;
 export const FIG_COUNT = 12;
-const BEAT = 2000, GONE = 7500, GRACE = 1500, BOSS_GONE = 5000;
+const BEAT = 2000, GONE = 7500, GRACE = 1500, BOSS_GONE = 5000, RUSH = 5000;
 
 export const newId = (n = 8) => { const a = new Uint8Array(n); crypto.getRandomValues(a); return [...a].map((b) => 'abcdefghijkmnpqrstuvwxyz23456789'[b & 31]).join(''); };
 const LETTERS = 'ABCDEFGHKLMNPRSTUVWXYZ'; // ohne I, J, O, Q (leicht zu verwechseln)
@@ -271,7 +271,7 @@ export class Room {
     else if (type === 'start' && lobby) this.start(t);
     else if (type === 'next' && S.ph === 'show' && data === this.key) this.next(t);
     else if (type === 'go' && S.ph === 'play' && data === this.key && t < S.at && this.alone) this.begin(t);
-    else if (type === 'stop' && S.ph === 'play' && data === this.key && t > S.at) this.reveal(t);
+    else if (type === 'rush' && data === this.key && this.canRush(t)) S.dl = t + RUSH;
     else if (type === 'lobby') this.toLobby();
     else if (type === 'boss' && S.pl.some((p) => p.i === data && !p.b)) S.b = data;
     else if (type === 'kick' && data !== S.b) { const p = S.pl.find((q) => q.i === data); if (p && lobby) { S.pl = S.pl.filter((q) => q !== p); if (!p.b) S.x = [...S.x.slice(-9), data]; } }
@@ -316,6 +316,9 @@ export class Room {
 
   // Nur ein Mensch im Spiel (Computer zählen nicht): Dann wartet niemand auf jemanden
   get alone() { return this.S.pl.filter((p) => !p.b && p.o).length < 2; }
+
+  // Darf die Spielleitung jetzt drängen? Die ersten fünf Sekunden gehören allen, und kurz vor Schluss lohnt es nicht mehr
+  canRush(t = this.clock()) { const { S } = this; return S.ph === 'play' && t > S.at + RUSH && (!S.dl || S.dl - t > RUSH + 1500); }
 
   // Ab hier läuft die Bedenkzeit
   begin(at) { const S = this.S; S.at = at; S.dl = S.set.t ? at + S.set.t * 1000 : 0; S.nx = 0; }

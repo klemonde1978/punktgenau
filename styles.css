@@ -336,6 +336,8 @@ html.tv{font-size:clamp(15px,calc(.86vw + .8vh),70px)}
 .mate.gone{opacity:.45}
 .act{width:100%;max-width:30rem;display:grid}
 .act>.btn{min-height:3.7rem}
+.act:has(.rush){grid-template-columns:1fr auto;align-items:center;gap:.75rem}
+.act>.btn.rush{min-height:3rem}
 .act .waitline{color:var(--ink);font-weight:700;min-height:3.7rem;display:grid;place-items:center;text-wrap:balance}
 .night .act .waitline{color:#fff;text-shadow:0 1px 3px rgba(20,22,60,.4)}
 .padrow{display:grid;grid-template-columns:auto 1fr;gap:1rem;align-items:center}

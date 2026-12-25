@@ -52,8 +52,8 @@ jobs:
             zusatz: ''
           - dienst: nur EMQX
             zusatz: '?relay=wss://broker.emqx.io:8084/mqtt'
-          - dienst: nur Mosquitto
-            zusatz: '?relay=wss://test.mosquitto.org:8081/mqtt'
+          - dienst: nur shiftr.io
+            zusatz: '?relay=wss://public:public@public.cloud.shiftr.io:443/mqtt'
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

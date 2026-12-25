@@ -8,7 +8,7 @@ export const EIGENER = '';
 
 // Ohne eigenen Vermittler: öffentliche Testdienste, beide gleichzeitig. Gut zum Ausprobieren,
 // aber ohne Garantie. Für den Dauerbetrieb ist der eigene Vermittler gedacht.
-export const TESTDIENSTE = ['wss://broker.emqx.io:8084/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
+export const TESTDIENSTE = ['wss://broker.emqx.io:8084/mqtt', 'wss://public:public@public.cloud.shiftr.io:443/mqtt'];
 
 let own = null;
 

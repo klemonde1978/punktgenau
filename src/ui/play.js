@@ -112,18 +112,21 @@ export class Play {
       map.host.classList.toggle('pick', map.canPick);
       if (this.pad && !this.locked) { this.guess = [...map.spots(1)[0]]; map.guess = this.guess; }
     }
+    this.dl = S.dl;
     this.drawAct();
     this.drawPins('enter');
     t.app.layout();
   }
 
   guessing(S) {
+    if (S.dl !== this.dl) { this.dl = S.dl; this.rushed(); }
     if (!this.t.watching && this.room.myGuess() && !this.locked) { this.locked = true; this.map.canPick = false; this.guess = this.room.myGuess().slice(0, 2); this.drawAct(); }
     this.drawPins();
   }
 
   drawAct() {
     const { t } = this;
+    this.rush = null;
     if (t.watching) { this.act.replaceChildren(h('p.waitline', t.tv ? '' : 'Du schaust zu.')); return; }
     if (this.locked) { this.go = null; this.act.replaceChildren(this.waitText = h('p.waitline')); this.drawWait(); return; }
     this.go = btn('primary', this.pad ? 'Halt!' : 'Hier ist es!', () => this.lock());
@@ -144,6 +147,24 @@ export class Play {
     if (!this.waitText) return;
     const S = this.S, left = S.pl.filter((p, i) => p.o && !S.gs[S.r]?.[i] && p.i !== this.room.id).map((p) => this.t.name(p));
     this.waitText.textContent = !left.length ? 'Alle haben getippt!' : left.length > 3 ? `Getippt! Noch ${left.length} überlegen.` : `Getippt! ${left.join(', ')} ${left.length > 1 ? 'überlegen' : 'überlegt'} noch.`;
+  }
+
+  // Wer das Spiel leitet und schon getippt hat, darf die anderen antreiben
+  drawRush() {
+    const { S, room, t } = this, row = S.gs[S.r] || [];
+    const on = this.locked && !!this.waitText?.isConnected && !t.watching && room.boss && room.canRush() && S.pl.some((p, i) => p.o && !p.b && !row[i] && p.i !== room.id);
+    if (on === !!this.rush) return;
+    this.rush?.remove();
+    this.rush = on ? btn('soft.rush', 'Beeilung!', () => { this.rush.disabled = true; room.ask('rush', room.key); }, null, { title: 'Alle anderen haben noch fünf Sekunden' }) : null;
+    if (on) this.waitText.after(this.rush);
+  }
+
+  // Die Spielleitung hat gedrängt
+  rushed() {
+    this.ask.textContent = `Beeilung! ${KIND[this.q[0]].ask}`;
+    this.t.hear('hurry', true);
+    if (!this.locked && !this.t.watching) buzz([60, 50, 60]);
+    say('Beeilung, noch fünf Sekunden.');
   }
 
   drawCrew(S) {
@@ -236,9 +257,10 @@ export class Play {
     }
     if (this.stage === 'show') this.countNext();
     if (this.stage !== 'guess') return;
+    this.drawRush();
     const left = room.timeLeft();
     if (left == null) { this.setSun('', 1, false); return; }
-    const s = Math.ceil(left / 1000), max = S.set.t;
+    const s = Math.ceil(left / 1000), max = S.set.t || 5; // ohne Limit gibt es nur das „Beeilung!“
     this.setSun(s, left / 1000 / max, s <= 5);
     if (s !== this.lastSec) {
       if (s <= 5 && s > 0) { this.t.hear(s <= 3 ? 'hurry' : 'tick', !this.locked && !this.t.watching); if (!this.locked && s <= 3) buzz(18); }

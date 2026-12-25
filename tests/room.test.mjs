@@ -235,6 +235,40 @@ test('Zu zweit startet niemand früher', () => {
   assert.deepEqual([a.phase(), b.phase()], ['ready', 'ready']);
 });
 
+test('Beeilung: Langsame haben noch fünf Sekunden, ihr Tipp zählt', () => {
+  const w = new World();
+  const a = w.add('a', { host: true, set: { t: 60, n: 3 } }), b = w.add('b');
+  w.run(1500); a.ask('start'); w.run(3700);
+  assert.equal(a.phase(), 'guess');
+  a.lock(1, 1); w.run(300);
+  assert.ok(!a.canRush()); a.ask('rush', a.key); w.run(300);
+  assert.ok(b.timeLeft() > 50000, 'die ersten fünf Sekunden gehören allen');
+  w.run(5000);
+  b.ask('rush', b.key); w.run(300);
+  assert.ok(b.timeLeft() > 45000, 'drängen darf nur, wer das Spiel leitet');
+  assert.ok(a.canRush()); a.ask('rush', a.key); w.run(300);
+  assert.ok(b.timeLeft() > 4000 && b.timeLeft() <= 5000, `${b.timeLeft()} ms übrig`);
+  assert.ok(!a.canRush(), 'einmal reicht');
+  const { dl } = a.S; w.run(1500); a.ask('rush', a.key); w.run(300);
+  assert.equal(a.S.dl, dl, 'noch einmal drücken verlängert nichts');
+  assert.ok(b.lock(2, 2)); w.run(500);
+  assert.equal(b.S.ph, 'show');
+  assert.ok(b.S.gs[0].every((g) => g));
+});
+
+test('Beeilung ohne Zeitlimit: Wer einschläft, hält niemanden auf', () => {
+  const w = new World();
+  const a = w.add('a', { host: true, set: { t: 0, n: 3 } }), b = w.add('b');
+  w.run(1500); a.ask('start'); w.run(3700); a.lock(1, 1); w.run(60000);
+  assert.deepEqual([a.S.ph, b.timeLeft()], ['play', null]);
+  a.ask('rush', a.key); w.run(300);
+  assert.ok(b.timeLeft() > 4000 && b.timeLeft() <= 5000);
+  w.run(7000);
+  assert.deepEqual([b.S.ph, b.S.gs[0][1]], ['show', 0]);
+  a.ask('next', a.key); w.run(2600);
+  assert.deepEqual([b.phase(), b.timeLeft()], ['guess', null], 'die nächste Runde hat wieder kein Limit');
+});
+
 test('Weg vom Spiel: nur wer vor dem Tippen wechselt, wird erwähnt', () => {
   const w = new World();
   const a = w.add('a', { host: true, set: { t: 30, n: 3 } }), b = w.add('b'); w.run(500); const c = w.add('c');
