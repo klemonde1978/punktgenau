@@ -1,6 +1,6 @@
 // Einstellungen vor dem Spiel. Am großen Schirm daneben, damit die Karte mitlebt.
 import { h, icon, iconBtn } from './dom.js';
-import { COUNTRIES, KINDS, TIMES, ROUNDS, PRESETS, presetOf } from '../game.js';
+import { COUNTRIES, KINDS, TIMES, ROUNDS, PAUSES, PRESETS, presetOf } from '../game.js';
 import { LEVELS, kindName } from '../text.js';
 import { SHAPES } from '../shapes.js';
 import { sound } from '../sound.js';
@@ -13,6 +13,8 @@ const KICON = {
   l: '<path d="M4 13c1-5 6-7 9-6s7 3 7 6-4 5-8 5-9-1-8-5zM9 13c1.500-1.500 3 1.500 5 0"/>',
   m: '<path d="M3 19L10 6l4 7 2-3 5 9zM8 10l2 1.500L12 10"/>',
 };
+const pauseText = (pa, solo) => ['Mit Countdown und Trommelwirbel.', 'Der Countdown ist kürzer, die Auflösung doppelt so schnell.', 'Kaum Countdown, das Ergebnis steht sofort da.'][pa]
+  + (solo ? '' : pa ? ` Nach ${PAUSES[pa].next / 1000} Sekunden geht es von selbst weiter.` : ' Weiter geht es, wenn die Spielleitung tippt, spätestens nach einer Minute.');
 const kico = (k) => { const s = icon('check'); s.innerHTML = KICON[k]; return s; };
 
 export function openSettings(t, onclose) {
@@ -42,6 +44,7 @@ export function openSettings(t, onclose) {
         sw('Flüsse und Seen', '', s.wa, (v) => set({ wa: v })), sw('Berge', 'Relief wie im Atlas', s.re, (v) => set({ re: v })),
         sw(`${kindName(c, 's')} dazusagen`, 'steht klein am Schild', s.hi, (v) => set({ hi: v })))),
       block('Zeit pro Runde', seg(TIMES.map((v) => [v, v ? `${v}` : 'ohne']), s.t, (v) => set({ t: v })), h('p.small', s.t === 0 ? 'Es geht weiter, sobald alle getippt haben.' : s.t <= 15 ? 'Sekunden. So kurz bleibt keine Zeit zum Nachschauen am Zweithandy.' : 'Sekunden.')),
+      block('Pausen zwischen den Runden', seg(PAUSES.map((p, i) => [i, p.n]), s.pa || 0, (v) => set({ pa: v })), h('p.small', pauseText(s.pa || 0, t.solo))),
       block('Wie viele Runden?', seg(ROUNDS.map((v) => [v, `${v}`]), s.n, (v) => set({ n: v }))),
       block('Wertung', h('div.radios', [['km', 'Nach Entfernung', 'Im Ort 1000 Punkte, mit jedem Kilometer weniger'], ['sp', 'Mit Tempobonus', 'Wer gut und schnell tippt, bekommt bis zu 200 extra'], ['one', 'Nur der Nächste punktet', 'Ein Punkt pro Runde, wie beim Anruf in der Sendung']].map(([v, n, d]) => h('button.radio', { type: 'button', role: 'radio', 'aria-checked': String(s.sc === v), onclick: () => set({ sc: v }) }, h('i'), h('span', h('b', n), h('small', d)))))),
       block('Wie wird gesteuert?', h('div.radios', [['tap', 'Tippen und ziehen', 'Männchen direkt auf die Karte setzen'], ['pad', 'Hoch, runter, links, rechts', 'Das Männchen läuft per Steuerkreuz, wie früher']].map(([v, n, d]) => h('button.radio', { type: 'button', role: 'radio', 'aria-checked': String(s.ct === v), onclick: () => set({ ct: v }) }, h('i'), h('span', h('b', n), h('small', d)))))));

@@ -117,6 +117,8 @@ button{cursor:pointer;touch-action:manipulation}
 .btn.soft:active:not(:disabled){box-shadow:0 0 0 #cfcde4}
 .btn.plain{background:none;padding:.5rem .6rem;min-height:2.75rem;font:600 1rem/1.2 var(--body);text-decoration:underline;text-decoration-thickness:1.500px;text-underline-offset:.22em;text-decoration-color:rgba(30,34,80,.35)}
 .btn.plain:active{transform:none}
+.secs{display:grid;place-items:center;min-width:1.9rem;height:1.9rem;padding:0 .4rem;border-radius:1rem;background:rgba(30,34,80,.13);font:700 1.05rem/1 var(--head);font-variant-numeric:tabular-nums}
+.waitline:has(.secs){display:flex;align-items:center;justify-content:center;gap:.5rem}
 .btn:disabled{opacity:1;background:#e4e3ef;color:#7c7f9f;box-shadow:0 5px 0 #c6c5da;cursor:default}
 .card{background:var(--paper);border-radius:1.7rem;padding:1.1rem 1.1rem 1.15rem;box-shadow:0 10px 34px rgba(24,27,70,.24)}
 .head{display:inline-block;width:2.4rem;height:2.4rem;border-radius:50%;background:#fff;background:color-mix(in srgb,var(--c) 26%,#fff);overflow:hidden;flex:none;box-shadow:inset 0 0 0 2px var(--c)}
@@ -320,10 +322,10 @@ html.tv{font-size:clamp(15px,calc(.86vw + .8vh),70px)}
 .title{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;color:#fff;opacity:0;pointer-events:none;z-index:4}
 .title b{font:800 5.2rem/.95 var(--head);text-shadow:0.052em 0 0 var(--ink),0.047em 0.023em 0 var(--ink),0.032em 0.041em 0 var(--ink),0.012em 0.051em 0 var(--ink),-0.012em 0.051em 0 var(--ink),-0.032em 0.041em 0 var(--ink),-0.047em 0.023em 0 var(--ink),-0.052em 0 0 var(--ink),-0.047em -0.023em 0 var(--ink),-0.032em -0.041em 0 var(--ink),-0.012em -0.051em 0 var(--ink),0.012em -0.051em 0 var(--ink),0.032em -0.041em 0 var(--ink),0.047em -0.023em 0 var(--ink),0 .1em 0 var(--ink)}
 .title span{font:800 1.8rem/1.2 var(--head);text-shadow:0.09em 0 0 var(--ink),0.081em 0.039em 0 var(--ink),0.056em 0.07em 0 var(--ink),0.02em 0.088em 0 var(--ink),-0.02em 0.088em 0 var(--ink),-0.056em 0.07em 0 var(--ink),-0.081em 0.039em 0 var(--ink),-0.09em 0 0 var(--ink),-0.081em -0.039em 0 var(--ink),-0.056em -0.07em 0 var(--ink),-0.02em -0.088em 0 var(--ink),0.02em -0.088em 0 var(--ink),0.056em -0.07em 0 var(--ink),0.081em -0.039em 0 var(--ink),0 .14em 0 var(--ink)}
-.title.on{animation:title 3s both}
+.title.on{animation:title var(--lead,3s) both}
 @keyframes title{0%{opacity:0;transform:scale(.7)}12%,78%{opacity:1;transform:none}100%{opacity:0;transform:scale(1.12)}}
 .bottom{position:absolute;left:0;right:0;bottom:0;padding:0 calc(1rem + var(--sar)) calc(.95rem + var(--sab)) calc(1rem + var(--sal));display:grid;gap:.75rem;justify-items:center;transition:opacity .3s}
-.bottom.fade{opacity:0}
+.bottom.fade,.crew.fade{opacity:0}
 .crew{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:.45rem .25rem;width:100%}
 .mate{position:relative;display:flex;flex-direction:column;align-items:center;gap:.24rem;flex:0 1 4.1rem;min-width:3.1rem}
 .mate span:nth-child(2){font:600 .84rem/1.1 var(--body);color:var(--ink);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-bottom:.1rem}
@@ -333,6 +335,7 @@ html.tv{font-size:clamp(15px,calc(.86vw + .8vh),70px)}
 .mate:not(.done) .ico{background:var(--ink);stroke-width:2.4}
 .mate.gone{opacity:.45}
 .act{width:100%;max-width:30rem;display:grid}
+.act>.btn{min-height:3.7rem}
 .act .waitline{color:var(--ink);font-weight:700;min-height:3.7rem;display:grid;place-items:center;text-wrap:balance}
 .night .act .waitline{color:#fff;text-shadow:0 1px 3px rgba(20,22,60,.4)}
 .padrow{display:grid;grid-template-columns:auto 1fr;gap:1rem;align-items:center}
@@ -467,5 +470,5 @@ html:not(.wide) .crew.many .ico{top:1.35rem;left:calc(50% + .15rem);width:1.15re
 @keyframes ruhig{0%,85%{opacity:1}100%{opacity:0}}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
-  .title.on{animation:ruhig 3s steps(1,end) both!important}
+  .title.on{animation:ruhig var(--lead,3s) steps(1,end) both!important}
 }

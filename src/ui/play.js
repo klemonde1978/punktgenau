@@ -2,7 +2,7 @@
 import { h, btn, iconBtn, icon, say } from './dom.js';
 import { sign, fitSign, head, colorOf, pinHtml, targetHtml, wordmark } from './parts.js';
 import { sound } from '../sound.js';
-import { scoreRound, standings, item, measure, centerOf, radiusKm, fmtKm, fmtInt, bullKm } from '../game.js';
+import { scoreRound, standings, item, measure, centerOf, radiusKm, fmtKm, fmtInt, bullKm, PAUSES } from '../game.js';
 import { comment, grade, fact, kindName, listOf, KIND } from '../text.js';
 import { pathOf, EASE } from '../map.js';
 import { openMenu } from './menu.js';
@@ -54,7 +54,7 @@ export class Play {
   // ---------- Rundenbeginn ----------
   newRound(S) {
     this.clear();
-    const { map, c, t } = this, set = S.set;
+    const { map, room, c, t } = this, set = S.set;
     this.stage = 'ready'; this.guess = null; this.locked = false; this.shown = new Set(); this.lastSec = null;
     this.el.dataset.stage = 'ready';
     t.app.sky.set(set.n > 1 ? S.r / (set.n - 1) : 0.25);
@@ -63,12 +63,15 @@ export class Play {
     map.setPins([]);
     map.setLayers({ states: set.st, districts: set.di, water: set.wa, relief: set.re }, 700);
     this.panel.hidden = true; this.bottom.hidden = false;
-    this.board.replaceChildren();
+    this.nextBtn = null;
     this.buildDay(S);
-    const k = KIND[this.q[0]];
+    const k = KIND[this.q[0]], hint = set.k.length > 1 ? `Gesucht wird: ${kindName(c, this.q[0])}` : '', alone = room.alone && room.boss;
     this.title.replaceChildren(h('b', `Runde ${S.r + 1}`), h('span', S.r + 1 === S.set.n ? 'Die letzte!' : `von ${S.set.n}`));
+    this.title.style.setProperty('--lead', `${Math.max(500, S.at - room.clock())}ms`);
     this.title.classList.remove('on'); void this.title.offsetWidth; this.title.classList.add('on');
-    this.act.replaceChildren(h('p.waitline', set.k.length > 1 ? `Gesucht wird: ${kindName(c, this.q[0])}` : 'Gleich geht’s los'));
+    // Allein wartet niemand mit: Da darf man den Countdown überspringen
+    this.board.replaceChildren(alone && hint ? h('span.ask', hint) : '');
+    this.act.replaceChildren(alone ? btn('soft', 'Sofort los', () => room.ask('go', room.key)) : h('p.waitline', hint || 'Gleich geht’s los'));
     map.resetView(600);
     t.app.layout();
     say(`Runde ${S.r + 1} von ${S.set.n}. ${k.ask} …`);
@@ -181,7 +184,7 @@ export class Play {
     this.locked = true; this.carry = false; this.walkCls = ''; this.keys.clear(); this.walk = null;
     this.map.canPick = false; this.map.hideLoupe(); this.map.host.classList.remove('pick');
     if (!auto) { sound.play('lock'); buzz(30); }
-    this.drawAct(); this.drawPins(); this.map.resetView(400);
+    if (this.stage === 'guess') { this.drawAct(); this.drawPins(); this.map.resetView(400); } // allein läuft schon die Auflösung
     say('Dein Tipp ist abgegeben.');
   }
 
@@ -213,7 +216,7 @@ export class Play {
   }
 
   onKey(e, down) {
-    if (this.stage !== 'guess' || this.locked || this.t.watching) { if (down && e.key === 'Enter' && this.stage === 'show' && this.nextBtn && document.activeElement === document.body) this.nextBtn.click(); return; }
+    if (this.stage !== 'guess' || this.locked || this.t.watching) { if (down && !e.repeat && e.key === 'Enter' && this.stage === 'show' && document.activeElement === document.body) { if (this.panel.hidden) this.hurry(); else this.nextBtn?.click(); } return; }
     const d = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.key];
     if (d) { e.preventDefault(); if (!e.repeat) this.steer(...d, down); }
     if (down && (e.key === 'Enter' || e.key === ' ') && (document.activeElement === document.body || !document.activeElement)) { e.preventDefault(); this.lock(); }
@@ -231,6 +234,7 @@ export class Play {
       if (s !== this.lastSec && s > 0 && s <= 3) { if (this.lastSec !== null || s < 3) this.t.hear('count', true); this.lastSec = s; }
       return;
     }
+    if (this.stage === 'show') this.countNext();
     if (this.stage !== 'guess') return;
     const left = room.timeLeft();
     if (left == null) { this.setSun('', 1, false); return; }
@@ -257,9 +261,13 @@ export class Play {
   }
 
   // ---------- Auflösung ----------
-  startShow(S) {
-    const { map, room, c, t } = this, q = this.q, first = this.stage === '';
+  // skip: Die Vorführung überspringen, weil jemand drängt. Wer erst später dazukommt, sieht sie auch nicht
+  startShow(S, skip = false) {
+    const { map, room, c, t } = this, q = this.q, first = this.stage === '', speed = PAUSES[S.set.pa]?.show || 1;
+    const wait = S.at - room.clock(), late = wait < -5000 && !skip, now = late || skip;
+    const T = (ms) => (now ? 0 : Math.max(0, wait + ms * speed)), D = (ms) => (late ? 0 : skip ? 250 : ms * (0.4 + 0.6 * speed));
     this.clear();
+    if (!skip) this.showAt = performance.now();
     this.stage = 'show'; this.el.dataset.stage = 'show';
     this.title.classList.remove('on');
     this.locked = true; this.carry = false; this.walkCls = '';
@@ -269,43 +277,49 @@ export class Play {
     fitSign(this.sign);
     const ids = S.pl.map((p) => p.i), gs = Object.fromEntries(ids.map((id, i) => [id, S.gs[S.r]?.[i]]));
     this.rows = scoreRound(c, S.set, q, gs);
-    const wait = S.at - room.clock(), skip = wait < -5000, T = (ms) => (skip ? 0 : Math.max(0, wait + ms));
     const mine = this.rows.find((r) => r.id === room.id), o = item(c, q), [cx, cy] = centerOf(c, q);
     const pins = (win, tgt) => map.setPins([
       ...this.rows.map((r) => { const p = S.pl.find((x) => x.i === r.id), me = r.id === room.id; return { key: me ? 'ich' : `p${r.id}`, x: r.g[0], y: r.g[1], html: pinHtml(p.f, { name: '' }), color: colorOf(p.f), cls: `enter locked${me ? ' mine' : ''}${win && r.win ? ' win' : ''}${win && !r.win && r.km > c.decay * 2 ? ' sad' : ''}`, spread: true, z: 0 }; }),
-      ...(tgt ? [{ key: 'ziel', x: cx, y: cy, html: targetHtml(c, q), cls: `target${skip ? '' : ' enter'}`, z: q[0] === 'p' || q[0] === 'm' ? -1 : 0 }] : [])]);
-    map.resetView(skip ? 0 : 500);
+      ...(tgt ? [{ key: 'ziel', x: cx, y: cy, html: targetHtml(c, q), cls: `target${late ? '' : ' enter'}`, z: q[0] === 'p' || q[0] === 'm' ? -1 : 0 }] : [])]);
+    if (!skip) map.resetView(D(500));
     pins(false, false);
-    this.bottom.classList.add('fade');
-    this.later(T(500), () => t.hear('drum'));
+    // In voller Länge gibt es an derselben Stelle wie „Hier ist es!“ einen Knopf für Ungeduldige
+    const button = !now && speed === 1 && !t.watching;
+    if (button) this.act.replaceChildren(btn('soft', 'Überspringen', () => this.hurry()));
+    (button ? this.crew : this.bottom).classList.add('fade');
+    if (!now && speed === 1) this.later(T(500), () => t.hear('drum'));
     this.later(T(1300), () => {
+      const seen = skip && map.target ? map.alpha.target : 0;
       map.target = this.shape(q, o);
-      map.alpha.target = 0;
-      map.tween('a:target', 0, 1, skip ? 0 : q[0] === 'r' ? 1500 : 650, (v) => { map.alpha.target = v; }, q[0] === 'r' ? EASE.inOut : EASE.back);
-      map.setLayers({ states: 1, water: 1, relief: 1, districts: q[0] === 'd' ? 1 : S.set.di }, skip ? 0 : 1300);
+      map.alpha.target = seen;
+      map.tween('a:target', seen, 1, D(q[0] === 'r' ? 1500 : 650), (v) => { map.alpha.target = v; }, q[0] === 'r' ? EASE.inOut : EASE.back);
+      map.setLayers({ states: 1, water: 1, relief: 1, districts: q[0] === 'd' ? 1 : S.set.di }, D(1300));
       pins(false, true);
       t.hear('gong');
       this.sign.querySelector('.sign-sub').textContent = fact(c, q);
       fitSign(this.sign);
     });
     this.later(T(1950), () => {
-      map.links = this.rows.filter((r) => r.km > 0).map((r) => ({ x0: r.g[0], y0: r.g[1], x1: r.tx, y1: r.ty, color: colorOf(S.pl.find((p) => p.i === r.id).f), me: r.id === room.id, t: skip ? 1 : 0 }));
-      if (!skip) map.tween('links', 0, 1, 850, (v) => map.links.forEach((l) => { l.t = v; }), EASE.inOut);
+      map.links = this.rows.filter((r) => r.km > 0).map((r) => ({ x0: r.g[0], y0: r.g[1], x1: r.tx, y1: r.ty, color: colorOf(S.pl.find((p) => p.i === r.id).f), me: r.id === room.id, t: late ? 1 : 0 }));
+      if (!late) map.tween('links', 0, 1, D(850), (v) => map.links.forEach((l) => { l.t = v; }), EASE.inOut);
     });
     this.later(T(2700), () => {
       const km = mine?.km;
       if (!t.watching) { const g = grade(c, mine ? km : null, q); sound.play({ bull: 'bull', near: 'good', ok: 'good', so: 'meh', far: 'far', off: 'far', none: 'far' }[g]); if (g === 'bull') { buzz([40, 50, 40, 50, 90]); this.party(); } }
       pins(true, true);
-      this.openPanel(S, mine, skip);
+      this.openPanel(S, mine, late);
       // Heranfahren und dabei alle im Bild behalten. Nur wenn in großer Runde einzelne weit weg
       // stehen, zählt die Nahansicht mehr: das Ziel, wer in der Nähe ist, der Sieger und ich
       const zoom = 3.4, view = (rows) => [[cx, cy], ...rows.map((r) => r.g)];
       const all = view(this.rows), near = view(this.rows.filter((r) => r.km < c.decay * 2.2 || r.win || r.id === room.id));
-      if (q[0] !== 'r' && q[0] !== 's') map.focus(this.rows.length < 4 || map.fit(all, zoom).k > map.fit(near, zoom).k * 0.6 ? all : near, skip ? 0 : 1100, zoom);
+      if (q[0] !== 'r' && q[0] !== 's') map.focus(this.rows.length < 4 || map.fit(all, zoom).k > map.fit(near, zoom).k * 0.6 ? all : near, D(1100), zoom);
       this.zoomBtn.hidden = true;
     });
-    if (S.pl.length > 1 && S.r > 0) this.later(T(6400), () => { if (!this.touched) this.tab('sum'); });
+    if (S.pl.length > 1 && S.r > 0) this.later(late ? 0 : T(2700) + 3700, () => { if (!this.touched) this.tab('sum'); });
   }
+
+  // Gleich zum Ergebnis. Kurz nach dem Tippen gilt das noch nicht, sonst täte es schon ein Doppeltipp
+  hurry() { if (this.stage === 'show' && this.panel.hidden && performance.now() - this.showAt > 450) this.startShow(this.S, true); }
 
   shape(q, o) {
     if (q[0] === 'p') return { x: o.x, y: o.y, radius: radiusKm(o) / this.c.unit };
@@ -314,10 +328,10 @@ export class Play {
     return { area: pathOf(o.polys.flat(), true), water: q[0] === 'l' };
   }
 
-  openPanel(S, mine, skip) {
+  openPanel(S, mine, still) {
     const { t, c, room, q } = this;
     this.touched = false;
-    this.bottom.hidden = true; this.bottom.classList.remove('fade');
+    this.bottom.hidden = true; this.bottom.classList.remove('fade'); this.crew.classList.remove('fade');
     const many = S.pl.length > 1, winners = this.rows.filter((r) => r.win), wn = winners.map((r) => t.nameOf(r.id));
     const top = t.watching
       ? h('div.mine', h('div', h('b.km', winners.length ? fmtKm(winners[0].km) : 'Kein Tipp'), h('p', winners.length ? (wn.length > 1 ? `${listOf(wn)} liegen gleichauf` : `${wn[0]} war am nächsten dran`) : 'Diesmal hat niemand getippt')))
@@ -328,7 +342,7 @@ export class Play {
     this.panel.replaceChildren(top, this.tabs || '', many ? this.list : h('p.solosum', `Gesamt: ${fmtInt(standings(c, S.set, S.q, this.byId(S), S.pl.map((p) => p.i), S.r)[0].sum)} Punkte nach ${S.r + 1} von ${S.set.n} Runden`), this.foot);
     this.panel.dataset.fit = 'b|r';
     this.panel.hidden = false;
-    this.panel.classList.toggle('still', !!skip);
+    this.panel.classList.toggle('still', !!still);
     this.tabNow = ''; this.tab('now');
     this.footJs = ''; this.panelFoot(S);
     t.app.layout(700);
@@ -360,8 +374,19 @@ export class Play {
     const { room, t } = this, last = S.r + 1 >= S.set.n, boss = room.boss, b = S.pl.find((p) => p.i === S.b), js = `${boss}${S.r}${b?.i}${b?.n}`;
     if (js === this.footJs) return;
     this.footJs = js;
-    this.nextBtn = null;
-    if (boss) { this.nextBtn = btn('primary', last ? 'Zur Siegerehrung' : 'Nächste Runde', () => { if (this.nextBtn) this.nextBtn.disabled = true; room.ask('next', room.key); }); this.foot.replaceChildren(this.nextBtn); } else this.foot.replaceChildren(h('p.waitline', b ? `${t.name(b)} macht weiter.` : 'Gleich geht’s weiter.'));
+    this.nextBtn = boss ? btn('primary', last ? 'Zur Siegerehrung' : 'Nächste Runde', () => { if (this.nextBtn) this.nextBtn.disabled = true; room.ask('next', room.key); }) : null;
+    this.nextNo = h('i.secs', { 'aria-hidden': 'true', hidden: true });
+    const line = this.nextBtn || h('p.waitline', h('span', b ? `${t.name(b)} macht weiter.` : 'Gleich geht’s weiter.'));
+    line.append(this.nextNo);
+    this.foot.replaceChildren(line);
+  }
+
+  // Die letzten Sekunden, bevor es von selbst weitergeht, stehen am Knopf
+  countNext() {
+    const { S, room } = this, left = S.nx ? S.nx - room.clock() : Infinity, s = left < 15000 ? Math.max(1, Math.ceil(left / 1000)) : '';
+    if (!this.nextNo || this.nextNo.textContent === `${s}`) return;
+    this.nextNo.textContent = s;
+    this.nextNo.hidden = !s;
   }
 
   party() { this.t.app.confetti?.(0.5); }

@@ -11,10 +11,18 @@ export const TIMES = [10, 15, 20, 30, 45, 60, 0];
 export const ROUNDS = [3, 5, 10];
 export const MAX_PLAYERS = 10;
 
+// Pausen in drei Stufen, Zeiten in ms. first und then: Countdown vor der ersten und vor jeder
+// weiteren Runde, next: So lange nach der Auflösung geht es von selbst weiter, show: Tempo der Auflösung
+export const PAUSES = [
+  { n: 'Normal', first: 3200, then: 2000, next: 60000, show: 1 },
+  { n: 'Kurz', first: 2000, then: 1500, next: 15000, show: 0.5 },
+  { n: 'Fast keine', first: 1000, then: 1000, next: 8000, show: 0.2 },
+];
+
 // Einstellungen kurz benannt, weil sie bei jedem Lebenszeichen mitreisen:
 // c Land, k gesucht, lv Schwierigkeit, st/di/wa/re Hilfen auf der Karte,
-// hi Bundesland dazusagen, t Sekunden, n Runden, sc Wertung, ct Steuerung
-export const DEFAULTS = { c: 'at', k: ['p'], lv: 2, st: 1, di: 0, wa: 0, re: 0, hi: 0, t: 15, n: 5, sc: 'km', ct: 'tap' };
+// hi Bundesland dazusagen, t Sekunden, n Runden, pa Pausen, sc Wertung, ct Steuerung
+export const DEFAULTS = { c: 'at', k: ['p'], lv: 2, st: 1, di: 0, wa: 0, re: 0, hi: 0, t: 15, n: 5, pa: 0, sc: 'km', ct: 'tap' };
 
 export const PRESETS = [
   { id: 'klassisch', n: 'Wie im Fernsehen', d: 'Nur der Umriss, das Männchen läuft per Steuerkreuz', set: { k: ['p'], lv: 1, st: 0, di: 0, wa: 0, re: 0, hi: 0, t: 30, sc: 'km', ct: 'pad' } },
@@ -32,6 +40,7 @@ export function cleanSettings(s = {}) {
   for (const k of ['st', 'di', 'wa', 're', 'hi']) o[k] = o[k] ? 1 : 0;
   if (!TIMES.includes(o.t)) o.t = 15;
   if (!ROUNDS.includes(o.n)) o.n = 5;
+  o.pa = Math.min(PAUSES.length - 1, Math.max(0, o.pa | 0));
   if (!['km', 'sp', 'one'].includes(o.sc)) o.sc = 'km';
   if (o.ct !== 'pad') o.ct = 'tap';
   return o;

@@ -118,3 +118,7 @@ test('Einstellungen aus dem Netz werden bereinigt', () => {
   assert.deepEqual([s.c, s.k, s.lv, s.t, s.n, s.sc, s.ct], ['at', ['r'], 5, 15, 5, 'km', 'tap']);
   assert.equal(G.presetOf({ ...G.DEFAULTS, ...G.PRESETS[2].set }), 'bunt');
 });
+
+test('Pausen haben drei Stufen, voreingestellt ist die normale', () => {
+  assert.deepEqual([undefined, 1, 2, 7, -3, 'x'].map((pa) => G.cleanSettings({ pa }).pa), [0, 1, 2, 2, 0, 0]);
+});

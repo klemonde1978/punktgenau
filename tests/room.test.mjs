@@ -197,6 +197,44 @@ test('Computer-Mitspieler tippen von selbst', () => {
   assert.ok(a.S.gs[0].every((g) => g));
 });
 
+test('Fast keine Pausen: kaum Countdown, und die nächste Runde kommt von selbst', () => {
+  const w = new World();
+  const a = w.add('a', { host: true, set: { t: 10, n: 3, pa: 2 } }), b = w.add('b');
+  w.run(1500); a.ask('start'); w.run(1300);
+  assert.equal(b.phase(), 'guess', 'nach gut einer Sekunde geht es los');
+  a.lock(1, 1); b.lock(2, 2); w.run(1000);
+  assert.equal(b.S.ph, 'show');
+  w.run(5000);
+  assert.equal(b.S.r, 0, 'Zeit zum Anschauen bleibt');
+  w.run(4000);
+  assert.deepEqual([b.S.r, b.phase()], [1, 'guess'], 'ohne dass jemand tippt');
+});
+
+test('Wer allein spielt, wird nie gedrängt', () => {
+  const w = new World();
+  const a = w.add('a', { host: true, set: { t: 10, n: 3, pa: 2 } });
+  w.run(300); a.ask('bot', 2); w.run(100); a.ask('start'); w.run(1300);
+  a.lock(1, 1); w.run(90000);
+  assert.deepEqual([a.S.ph, a.S.r], ['show', 0]);
+});
+
+test('Allein lässt sich der Countdown überspringen, die Bedenkzeit bleibt voll', () => {
+  const w = new World();
+  const a = w.add('a', { host: true, set: { t: 15, n: 3 } });
+  w.run(300); a.ask('start'); w.run(300);
+  assert.equal(a.phase(), 'ready');
+  a.ask('go', a.key); w.run(100);
+  assert.equal(a.phase(), 'guess');
+  assert.ok(a.timeLeft() > 14500, `${a.timeLeft()} ms übrig`);
+});
+
+test('Zu zweit startet niemand früher', () => {
+  const w = new World();
+  const a = w.add('a', { host: true, set: { t: 15, n: 3 } }), b = w.add('b');
+  w.run(1500); a.ask('start'); w.run(600); a.ask('go', a.key); w.run(600);
+  assert.deepEqual([a.phase(), b.phase()], ['ready', 'ready']);
+});
+
 test('Weg vom Spiel: nur wer vor dem Tippen wechselt, wird erwähnt', () => {
   const w = new World();
   const a = w.add('a', { host: true, set: { t: 30, n: 3 } }), b = w.add('b'); w.run(500); const c = w.add('c');

@@ -82,5 +82,5 @@ export class Lobby {
 export function summary(c, st) {
   const land = COUNTRIES.find((o) => o.id === st.c).n, lv = LEVELS[st.lv - 1][1].toLowerCase();
   const see = [st.st && kindName(c, 's', true), st.di && kindName(c, 'd', true), st.wa && 'Gewässer', st.re && 'Relief'].filter(Boolean);
-  return [land, st.k.map((k) => kindName(c, k, true)).filter(Boolean).join(', ') || 'Orte', `Schwierigkeit: ${lv}`, `${st.n} Runden`, st.t ? `${st.t} Sekunden` : 'ohne Zeitlimit', see.length ? `Sichtbar: ${see.join(', ')}` : 'Leerer Umriss', st.ct === 'pad' ? 'Steuerkreuz' : null, st.sc === 'one' ? 'Nur der Nächste punktet' : st.sc === 'sp' ? 'Mit Tempobonus' : null].filter(Boolean);
+  return [land, st.k.map((k) => kindName(c, k, true)).filter(Boolean).join(', ') || 'Orte', `Schwierigkeit: ${lv}`, `${st.n} Runden`, st.t ? `${st.t} Sekunden` : 'ohne Zeitlimit', see.length ? `Sichtbar: ${see.join(', ')}` : 'Leerer Umriss', st.ct === 'pad' ? 'Steuerkreuz' : null, st.sc === 'one' ? 'Nur der Nächste punktet' : st.sc === 'sp' ? 'Mit Tempobonus' : null, st.pa ? ['Kurze Pausen', 'Fast keine Pausen'][st.pa - 1] : null].filter(Boolean);
 }

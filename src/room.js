@@ -2,11 +2,11 @@
 // Männchen, Tipp, Wunsch). Genau ein Gerät, die Leitung, führt daraus den
 // gemeinsamen Spielstand S und hängt ihn an sein Lebenszeichen an. Fällt die
 // Leitung aus, übernimmt das nächste Gerät mit dem letzten bekannten Stand.
-import { buildDeck, botGuess, cleanSettings, seeded, MAX_PLAYERS, DEFAULTS } from './game.js';
+import { buildDeck, botGuess, cleanSettings, seeded, MAX_PLAYERS, DEFAULTS, PAUSES } from './game.js';
 
 export const VERSION = 1;
 export const FIG_COUNT = 12;
-const BEAT = 2000, GONE = 7500, GRACE = 1500, READY = 3200, AUTO = 60000, BOSS_GONE = 5000;
+const BEAT = 2000, GONE = 7500, GRACE = 1500, BOSS_GONE = 5000;
 
 export const newId = (n = 8) => { const a = new Uint8Array(n); crypto.getRandomValues(a); return [...a].map((b) => 'abcdefghijkmnpqrstuvwxyz23456789'[b & 31]).join(''); };
 const LETTERS = 'ABCDEFGHKLMNPRSTUVWXYZ'; // ohne I, J, O, Q (leicht zu verwechseln)
@@ -270,6 +270,7 @@ export class Room {
     if (type === 'set' && lobby) S.set = cleanSettings({ ...S.set, ...data });
     else if (type === 'start' && lobby) this.start(t);
     else if (type === 'next' && S.ph === 'show' && data === this.key) this.next(t);
+    else if (type === 'go' && S.ph === 'play' && data === this.key && t < S.at && this.alone) this.begin(t);
     else if (type === 'stop' && S.ph === 'play' && data === this.key && t > S.at) this.reveal(t);
     else if (type === 'lobby') this.toLobby();
     else if (type === 'boss' && S.pl.some((p) => p.i === data && !p.b)) S.b = data;
@@ -306,17 +307,25 @@ export class Room {
     }
     S.ph = 'play'; S.r = r; S.q = [...S.q.slice(0, r), this.deck[r]];
     S.gs = [...S.gs.slice(0, r), S.pl.map(() => 0)];
-    S.at = t + READY; S.dl = S.set.t ? S.at + S.set.t * 1000 : 0; S.nx = 0;
+    this.begin(t + this.pause[r ? 'then' : 'first']);
     for (const p of S.pl) delete p.c;
     this.bots = null;
   }
+
+  get pause() { return PAUSES[this.S.set.pa] || PAUSES[0]; }
+
+  // Nur ein Mensch im Spiel (Computer zählen nicht): Dann wartet niemand auf jemanden
+  get alone() { return this.S.pl.filter((p) => !p.b && p.o).length < 2; }
+
+  // Ab hier läuft die Bedenkzeit
+  begin(at) { const S = this.S; S.at = at; S.dl = S.set.t ? at + S.set.t * 1000 : 0; S.nx = 0; }
 
   next(t) {
     const S = this.S;
     if (S.r + 1 >= S.set.n) { S.ph = 'end'; S.nx = 0; } else this.round(S.r + 1, t);
   }
 
-  reveal(t) { const S = this.S; S.ph = 'show'; S.at = t + 350; S.nx = t + AUTO; }
+  reveal(t) { const S = this.S; S.ph = 'show'; S.at = t + 350; S.nx = this.alone ? 0 : t + this.pause.next; }
 
   runRound(t) {
     const S = this.S, key = this.key;
