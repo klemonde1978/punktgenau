@@ -15,10 +15,11 @@ const browser = await chromium.launch({ executablePath: CHROME, args: ['--no-san
 const faults = [];
 
 async function device(name, size, to) {
-  const page = await (await browser.newContext({ viewport: size, locale: 'de-AT' })).newPage();
+  const page = await (await browser.newContext({ viewport: size, locale: 'de-AT' })).newPage(), from = Date.now();
   page.on('pageerror', (e) => faults.push(`${name}: ${e.message}`));
   await page.goto(to.href, { timeout: 30000 });
   await page.waitForFunction(() => window.punktgenau?.screen, null, { timeout: 20000 });
+  page.loaded = Date.now() - from;
   return page;
 }
 const all = (pages, f, arg, ms = 15000) => Promise.all(pages.map((p) => p.waitForFunction(f, arg, { timeout: ms, polling: 50 })));
@@ -28,10 +29,12 @@ let error = null;
 try {
   const tv = await device('Fernseher', { width: 1280, height: 720 }, url);
   await tv.click('text=Dieses Gerät ist der Fernseher');
+  const from = Date.now();
   await all([tv], () => window.punktgenau.table?.S && window.punktgenau.table.o.net.ready, null, 25000);
+  const joined = Date.now() - from;
   const code = await tv.evaluate(() => window.punktgenau.table.o.code), invite = new URL(url);
   invite.hash = code;
-  say(`Raum ${code} ist offen.`);
+  say(`Raum ${code} ist offen. Seite geladen in ${tv.loaded} ms, verbunden nach weiteren ${joined} ms.`);
 
   const phones = await Promise.all(Array.from({ length: count }, async (_, i) => {
     const page = await device(`Handy ${i + 1}`, { width: 390, height: 760 }, invite);
