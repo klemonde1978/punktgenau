@@ -600,7 +600,7 @@ export class MapView {
   // ---------- Bedienung ----------
   bind() {
     const h = this.host, P = this.ptr = new Map();
-    let mode = '', st = null, pinch = null, timer = 0;
+    let mode = '', st = null, pinch = null, timer = 0, flew = false;
     const at = (e) => { const r = h.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
     const setGuess = (sx, sy, how) => {
       const [x, y] = this.toMap(sx, sy), c = this.c, m = 0.06;
@@ -618,7 +618,7 @@ export class MapView {
       const p = at(e);
       P.set(e.pointerId, p);
       try { h.setPointerCapture(e.pointerId); } catch { /* Zeiger schon weg */ }
-      this.anims.delete('cam');
+      flew = this.anims.delete('cam') || (P.size > 1 && flew);
       if (P.size === 1) {
         st = { ...p, t: performance.now(), moved: false, prev: this.guess, touch: e.pointerType !== 'mouse', off: { x: 0, y: 0 } };
         const grab = this.canPick && onFigure(p);
@@ -670,7 +670,11 @@ export class MapView {
       if (mode === 'pan' && st && !st.moved && e.type === 'pointerup') { if (this.canPick) { setGuess(st.x, st.y, 'jump'); this.opts.onDrop?.(); } else this.opts.onTap?.(st); }
       if (mode === 'pinch') { if (this.cam.k < this.baseK() * 1.06) this.resetView(180); this.opts.onView?.(this.zoomed()); }
       mode = P.size ? 'wait' : '';
-      if (!P.size) st = null;
+      if (P.size) return;
+      st = null;
+      // Ein Tipp hält die fahrende Karte nur an, danach fährt sie fertig. Wer schiebt oder zoomt, behält seinen Ausschnitt.
+      if (flew && this.follow) this.fly(this.fit(this.follow.pts, this.follow.max), 350);
+      flew = false;
     };
     h.addEventListener('pointerup', up);
     h.addEventListener('pointercancel', up);
