@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       adressen:
-        description: Weitere Vermittler anklopfen (mit Leerzeichen getrennt, darf leer bleiben)
+        description: Nur anklopfen, auch bei diesen Vermittlern (Adressen mit Leerzeichen getrennt). Leer für alles.
         required: false
 
 permissions:
@@ -41,7 +41,7 @@ jobs:
   # Nur auf Knopfdruck: ein kurzes Spiel mit Fernseher und zehn Handys auf der öffentlichen Seite
   online:
     name: Online-Spiel, ${{ matrix.dienst }}
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' && !inputs.adressen
     runs-on: ubuntu-latest
     timeout-minutes: 10
     strategy:

@@ -13,12 +13,14 @@ function packet(head, body) {
 }
 
 export class Mqtt extends Link {
-  get url() { return this.o.url; }
+  // Zugangsdaten in der Adresse (wss://name:wort@…) gehören in die Anmeldung
+  get url() { return this.o.url.replace(/\/\/[^/@]*@/, '//'); }
   get protocol() { return 'mqtt'; }
 
   hello() {
     this.buf = new Uint8Array(0);
-    this.raw(packet(0x10, [...str('MQTT'), 4, 2, 0, 30, ...str(`pg${Math.random().toString(36).slice(2, 12)}`)]));
+    const { username, password } = new URL(this.o.url), id = `pg${Math.random().toString(36).slice(2, 12)}`;
+    this.raw(packet(0x10, [...str('MQTT'), 4, username ? 0xc2 : 2, 0, 30, ...str(id), ...(username ? [...str(username), ...str(password)] : [])]));
   }
 
   ping() { return new Uint8Array([0xc0, 0]); }

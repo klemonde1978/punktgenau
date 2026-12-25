@@ -16,7 +16,12 @@ class Wire {
   serve(data) {
     if (!this.url.includes('mqtt')) { if (data === 'p') this.get('p'); else for (const w of hub(this.url)) if (w !== this) w.get(data); return; }
     const type = data[0] >> 4;
-    if (type === 1) this.bits([0x20, 2, 0, 0]);
+    if (type === 1) {
+      const b = Buffer.from(data); let at = 12;
+      const next = () => { const n = b.readUInt16BE(at); at += 2 + n; return b.toString('utf8', at - n, at); };
+      next(); this.login = b[9] & 0xc0 ? [next(), next()] : []; this.rest = b.length - at;
+      this.bits([0x20, 2, 0, 0]);
+    }
     else if (type === 8) { const n = (data[4] << 8) | data[5]; this.topic = Buffer.from(data.slice(6, 6 + n)).toString(); this.bits([0x90, 3, 0, 1, 0]); }
     else if (type === 12) this.bits([0xd0, 0]);
     else if (type === 3) for (const w of hub(this.url)) if (w.topic && Buffer.from(data).includes(w.topic)) w.bits([...data]);
@@ -57,6 +62,15 @@ test('Zwei Testdienste: jede Nachricht kommt genau einmal an, auch wenn einer au
   for (const p of [anna, ben, fremd]) p.leave();
   await wait(180);
   assert.equal(hub(R[1]).size, 0, 'nach dem Verlassen bleibt keine Leitung offen');
+});
+
+test('Testdienst mit Zugangsdaten: Sie stehen in der Anmeldung, nicht in der Adresse', async (t) => {
+  const anna = join('PQRS', 'anna', ['wss://gast:offen@c/mqtt', 'wss://d/mqtt']);
+  t.after(anna.leave);
+  await till(() => anna.net.links.length === 2 && anna.net.links.every((l) => l.up));
+  assert.deepEqual(anna.net.links.map((l) => l.url), ['wss://c/mqtt', 'wss://d/mqtt']);
+  const seen = ['wss://c/mqtt', 'wss://d/mqtt'].map((a) => [...hub(a)].map((w) => [w.login, w.rest]));
+  assert.deepEqual(seen, [[[['gast', 'offen'], 0]], [[[], 0]]]);
 });
 
 test('Eigener Vermittler: wird erkannt und ohne MQTT benutzt, Wiederverbinden klappt', async () => {
